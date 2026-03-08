@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>MoodMenu — AI Emotional Food Recommendations</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --matcha:      #5a7a52;
+      --matcha-light:#8aab80;
+      --matcha-pale: #d4e6ce;
+      --amber:       #c8873a;
+      --amber-light: #e8b87a;
+      --amber-pale:  #fdf0dc;
+      --cream:       #faf6ef;
+      --cream-dark:  #f0e8d8;
+      --ink:         #2a2318;
+      --ink-soft:    #5c4f3a;
+      --white:       #ffffff;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--cream);
+      color: var(--ink);
+      overflow-x: hidden;
+    }
+
+    /* ── NAV ── */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 1.2rem 5%;
+      background: rgba(250,246,239,0.88);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(90,122,82,0.12);
+      transition: box-shadow 0.3s;
+    }
+    nav.scrolled { box-shadow: 0 4px 24px rgba(42,35,24,0.08); }
+
+    .nav-logo {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.5rem;
+      color: var(--matcha);
+      display: flex; align-items: center; gap: 0.5rem;
+      text-decoration: none;
+    }
+    .nav-logo span { color: var(--amber); }
+    .nav-logo svg { width: 28px; height: 28px; }
+
+    .nav-links { display: flex; gap: 2rem; list-style: none; }
+    .nav-links a {
+      text-decoration: none;
+      font-size: 0.9rem; font-weight: 500;
+      color: var(--ink-soft);
+      transition: color 0.2s;
+    }
+    .nav-links a:hover { color: var(--matcha); }
+
+    .nav-cta {
+      background: var(--matcha);
+      color: #fff !important;
+      padding: 0.55rem 1.3rem;
+      border-radius: 50px;
+      transition: background 0.2s, transform 0.2s !important;
+    }
+    .nav-cta:hover { background: var(--matcha-light) !important; transform: translateY(-1px); }
+
+    .hamburger { display: none; flex-direction: column; gap: 5px; cursor: pointer; }
+    .hamburger span { display: block; width: 24px; height: 2px; background: var(--ink); border-radius: 2px; transition: 0.3s; }
+
+    /* ── HERO ── */
+    #hero {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      align-items: center;
+      gap: 2rem;
+      padding: 8rem 5% 5rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-bg {
+      position: absolute; inset: 0; z-index: 0;
+      background:
+        radial-gradient(ellipse 80% 60% at 70% 50%, rgba(138,171,128,0.18) 0%, transparent 70%),
+        radial-gradient(ellipse 50% 40% at 20% 80%, rgba(200,135,58,0.10) 0%, transparent 60%),
+        var(--cream);
+    }
+
+    /* Floating blobs */
+    .blob {
+      position: absolute; border-radius: 50%; filter: blur(60px); opacity: 0.35;
+      animation: floatBlob 8s ease-in-out infinite;
+    }
+    .blob-1 { width: 340px; height: 340px; background: var(--matcha-pale); top: 10%; right: 5%; animation-delay: 0s; }
+    .blob-2 { width: 220px; height: 220px; background: var(--amber-pale); bottom: 15%; left: 10%; animation-delay: 3s; }
+    .blob-3 { width: 180px; height: 180px; background: var(--matcha-light); top: 60%; right: 30%; opacity: 0.2; animation-delay: 5s; }
+
+    @keyframes floatBlob {
+      0%, 100% { transform: translate(0,0) scale(1); }
+      33%       { transform: translate(12px,-18px) scale(1.04); }
+      66%       { transform: translate(-8px, 10px) scale(0.97); }
+    }
+
+    .hero-text { position: relative; z-index: 1; }
+
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: 0.4rem;
+      background: var(--matcha-pale); color: var(--matcha);
+      font-size: 0.8rem; font-weight: 500; letter-spacing: 0.04em;
+      padding: 0.35rem 0.9rem; border-radius: 50px;
+      margin-bottom: 1.4rem;
+      border: 1px solid rgba(90,122,82,0.25);
+      animation: fadeUp 0.8s ease both;
+    }
+    .hero-badge .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--matcha); animation: pulse 2s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+    .hero-h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(2.6rem, 5vw, 4.2rem);
+      line-height: 1.12;
+      color: var(--ink);
+      margin-bottom: 1.2rem;
+      animation: fadeUp 0.8s 0.15s ease both;
+    }
+    .hero-h1 em { font-style: italic; color: var(--matcha); }
+    .hero-h1 .highlight {
+      position: relative; display: inline-block;
+      color: var(--amber);
+    }
+    .hero-h1 .highlight::after {
+      content: ''; position: absolute; bottom: 2px; left: 0; right: 0; height: 3px;
+      background: var(--amber-light); border-radius: 2px; opacity: 0.6;
+    }
+
+    .hero-sub {
+      font-size: 1.1rem; line-height: 1.7; color: var(--ink-soft);
+      max-width: 480px; margin-bottom: 2.2rem;
+      animation: fadeUp 0.8s 0.3s ease both;
+    }
+
+    .hero-actions { display: flex; gap: 1rem; flex-wrap: wrap; animation: fadeUp 0.8s 0.45s ease both; }
+
+    .btn-primary {
+      display: inline-flex; align-items: center; gap: 0.6rem;
+      background: var(--matcha); color: #fff;
+      padding: 0.85rem 2rem; border-radius: 50px;
+      font-size: 1rem; font-weight: 500; text-decoration: none;
+      box-shadow: 0 8px 28px rgba(90,122,82,0.35);
+      transition: transform 0.22s, box-shadow 0.22s, background 0.22s;
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 14px 36px rgba(90,122,82,0.45); background: #4a6843; }
+    .btn-primary svg { transition: transform 0.22s; }
+    .btn-primary:hover svg { transform: translateX(3px); }
+
+    .btn-secondary {
+      display: inline-flex; align-items: center; gap: 0.5rem;
+      background: transparent; color: var(--ink-soft);
+      padding: 0.85rem 1.6rem; border-radius: 50px;
+      font-size: 1rem; font-weight: 500; text-decoration: none;
+      border: 1.5px solid rgba(42,35,24,0.18);
+      transition: border-color 0.2s, color 0.2s, transform 0.2s;
+    }
+    .btn-secondary:hover { border-color: var(--matcha); color: var(--matcha); transform: translateY(-1px); }
+
+    .hero-stats {
+      display: flex; gap: 2rem; margin-top: 3rem;
+      animation: fadeUp 0.8s 0.6s ease both;
+    }
+    .stat-item { }
+    .stat-num { font-family: 'Playfair Display', serif; font-size: 1.8rem; color: var(--matcha); font-weight: 700; }
+    .stat-label { font-size: 0.8rem; color: var(--ink-soft); }
+
+    /* Hero visual */
+    .hero-visual {
+      position: relative; z-index: 1;
+      display: flex; justify-content: center; align-items: center;
+      animation: fadeUp 0.9s 0.2s ease both;
+    }
+
+    .phone-mockup {
+      width: 280px;
+      background: var(--white);
+      border-radius: 36px;
+      box-shadow: 0 32px 80px rgba(42,35,24,0.18), 0 8px 24px rgba(42,35,24,0.1);
+      overflow: hidden;
+      border: 6px solid #e8e0d0;
+      position: relative;
+    }
+    .phone-notch {
+      background: var(--ink);
+      height: 28px; margin: 0 auto;
+      width: 100px; border-radius: 0 0 18px 18px;
+      position: relative; left: 50%; transform: translateX(-50%);
+    }
+    .phone-screen { padding: 1rem; }
+    .phone-header {
+      display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;
+    }
+    .phone-title { font-family: 'DM Serif Display', serif; font-size: 1rem; color: var(--matcha); }
+    .mood-indicator {
+      background: var(--amber-pale); border-radius: 20px;
+      padding: 0.3rem 0.7rem; font-size: 0.7rem; color: var(--amber);
+      font-weight: 500;
+    }
+
+    .mood-selector { margin-bottom: 1rem; }
+    .mood-label { font-size: 0.72rem; color: var(--ink-soft); margin-bottom: 0.5rem; }
+    .mood-emojis {
+      display: flex; gap: 0.4rem; flex-wrap: wrap;
+    }
+    .mood-emoji {
+      width: 36px; height: 36px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.1rem; cursor: pointer;
+      background: var(--cream-dark);
+      transition: transform 0.2s, background 0.2s;
+      border: 2px solid transparent;
+    }
+    .mood-emoji.active {
+      background: var(--matcha-pale); border-color: var(--matcha);
+      transform: scale(1.15);
+    }
+
+    .rec-card {
+      background: linear-gradient(135deg, var(--matcha-pale), var(--cream-dark));
+      border-radius: 16px; padding: 0.8rem; margin-bottom: 0.6rem;
+      display: flex; align-items: center; gap: 0.6rem;
+      border: 1px solid rgba(90,122,82,0.15);
+    }
+    .rec-icon { font-size: 1.6rem; }
+    .rec-info { flex: 1; }
+    .rec-name { font-size: 0.78rem; font-weight: 600; color: var(--ink); }
+    .rec-tags { font-size: 0.65rem; color: var(--matcha); margin-top: 0.15rem; }
+    .rec-score {
+      background: var(--matcha); color: #fff;
+      font-size: 0.65rem; font-weight: 700;
+      padding: 0.2rem 0.45rem; border-radius: 20px;
+    }
+
+    .sdg-strip {
+      display: flex; gap: 0.4rem; margin-top: 0.8rem;
+    }
+    .sdg-tag {
+      font-size: 0.6rem; font-weight: 600; padding: 0.22rem 0.55rem; border-radius: 20px;
+    }
+    .sdg-3 { background: #4c9a2a22; color: #3a7a1e; border: 1px solid #4c9a2a55; }
+    .sdg-12 { background: #c8a02522; color: #8a6a10; border: 1px solid #c8a02555; }
+
+    /* Floating card decoration */
+    .float-card {
+      position: absolute; background: var(--white); border-radius: 16px;
+      padding: 0.7rem 1rem; box-shadow: 0 8px 28px rgba(42,35,24,0.13);
+      font-size: 0.82rem; display: flex; align-items: center; gap: 0.5rem;
+      border: 1px solid var(--cream-dark); animation: floatCard 4s ease-in-out infinite;
+    }
+    .float-card-1 { top: 18%; right: -14%; animation-delay: 0s; }
+    .float-card-2 { bottom: 18%; left: -12%; animation-delay: 2s; }
+    @keyframes floatCard {
+      0%,100% { transform: translateY(0); }
+      50%      { transform: translateY(-8px); }
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(22px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── SECTION COMMONS ── */
+    section { padding: 6rem 5%; }
+
+    .section-tag {
+      display: inline-flex; align-items: center; gap: 0.4rem;
+      font-size: 0.78rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+      color: var(--matcha); margin-bottom: 1rem;
+    }
+    .section-tag::before {
+      content: ''; display: block; width: 20px; height: 2px; background: var(--matcha); border-radius: 2px;
+    }
+
+    .section-h2 {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(2rem, 3.5vw, 2.8rem);
+      line-height: 1.2; color: var(--ink);
+      margin-bottom: 1rem;
+    }
+    .section-h2 em { font-style: italic; color: var(--matcha); }
+
+    .section-desc {
+      font-size: 1.05rem; line-height: 1.75; color: var(--ink-soft);
+      max-width: 540px;
+    }
+
+    /* ── PROBLEM ── */
+    #problem {
+      background: var(--ink);
+      padding: 6rem 5%;
+      position: relative; overflow: hidden;
+    }
+
+    #problem .section-tag { color: var(--amber-light); }
+    #problem .section-tag::before { background: var(--amber-light); }
+    #problem .section-h2 { color: var(--cream); }
+    #problem .section-h2 em { color: var(--amber-light); }
+    #problem .section-desc { color: rgba(250,246,239,0.65); }
+
+    .problem-grid {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 2.5rem; margin-top: 3.5rem;
+    }
+
+    .problem-card {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.09);
+      border-radius: 20px; padding: 2rem;
+      position: relative; overflow: hidden;
+      transition: transform 0.3s, box-shadow 0.3s;
+    }
+    .problem-card:hover { transform: translateY(-4px); box-shadow: 0 20px 50px rgba(0,0,0,0.25); }
+
+    .problem-card::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+      border-radius: 20px 20px 0 0;
+    }
+    .problem-card:nth-child(1)::before { background: linear-gradient(90deg, var(--amber), var(--amber-light)); }
+    .problem-card:nth-child(2)::before { background: linear-gradient(90deg, var(--matcha), var(--matcha-light)); }
+
+    .problem-icon { font-size: 2.5rem; margin-bottom: 1rem; }
+    .problem-stat {
+      font-family: 'Playfair Display', serif; font-size: 3rem; font-weight: 700;
+      color: var(--amber-light); line-height: 1; margin-bottom: 0.4rem;
+    }
+    .problem-card:nth-child(2) .problem-stat { color: var(--matcha-light); }
+
+    .problem-title { font-size: 1.15rem; font-weight: 600; color: var(--cream); margin-bottom: 0.6rem; }
+    .problem-text { font-size: 0.92rem; line-height: 1.7; color: rgba(250,246,239,0.6); }
+
+    .problem-bg-text {
+      position: absolute; right: -5%; bottom: -8%;
+      font-family: 'Playfair Display', serif; font-size: 9rem; font-weight: 700;
+      color: rgba(255,255,255,0.025); line-height: 1; pointer-events: none; user-select: none;
+    }
+
+    /* ── HOW IT WORKS ── */
+    #how-it-works { background: var(--cream-dark); }
+
+    .steps-container {
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      gap: 0; margin-top: 3.5rem; position: relative;
+    }
+
+    .steps-container::before {
+      content: '';
+      position: absolute; top: 52px; left: calc(16.66% + 32px); right: calc(16.66% + 32px);
+      height: 2px;
+      background: linear-gradient(90deg, var(--matcha-pale), var(--amber-pale), var(--matcha-pale));
+      z-index: 0;
+    }
+
+    .step {
+      display: flex; flex-direction: column; align-items: center; text-align: center;
+      padding: 0 1.5rem; position: relative; z-index: 1;
+      opacity: 0; transform: translateY(24px);
+      transition: opacity 0.6s, transform 0.6s;
+    }
+    .step.visible { opacity: 1; transform: none; }
+    .step:nth-child(2) { transition-delay: 0.15s; }
+    .step:nth-child(3) { transition-delay: 0.3s; }
+
+    .step-circle {
+      width: 72px; height: 72px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.6rem; margin-bottom: 1.5rem;
+      position: relative; box-shadow: 0 8px 24px rgba(90,122,82,0.2);
+    }
+    .step:nth-child(1) .step-circle { background: linear-gradient(135deg, var(--matcha-pale), var(--matcha-light)); }
+    .step:nth-child(2) .step-circle { background: linear-gradient(135deg, var(--amber-pale), var(--amber-light)); }
+    .step:nth-child(3) .step-circle { background: linear-gradient(135deg, var(--matcha-pale), var(--matcha)); }
+
+    .step-num {
+      position: absolute; top: -6px; right: -6px;
+      width: 22px; height: 22px; border-radius: 50%;
+      background: var(--ink); color: var(--cream);
+      font-size: 0.7rem; font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    .step-title { font-family: 'Playfair Display', serif; font-size: 1.2rem; font-weight: 700; color: var(--ink); margin-bottom: 0.6rem; }
+    .step-desc { font-size: 0.92rem; line-height: 1.7; color: var(--ink-soft); }
+
+    /* ── FEATURES / SDG ── */
+    #features { background: var(--cream); }
+
+    .features-header { max-width: 560px; }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1.5rem; margin-top: 3rem;
+    }
+
+    .feature-card {
+      background: var(--white); border-radius: 20px;
+      padding: 1.8rem; border: 1px solid var(--cream-dark);
+      transition: transform 0.3s, box-shadow 0.3s;
+      opacity: 0; transform: translateY(20px);
+      transition: opacity 0.5s, transform 0.5s, box-shadow 0.3s;
+    }
+    .feature-card.visible { opacity: 1; transform: translateY(0); }
+    .feature-card:nth-child(2) { transition-delay: 0.1s; }
+    .feature-card:nth-child(3) { transition-delay: 0.2s; }
+    .feature-card:nth-child(4) { transition-delay: 0.3s; }
+    .feature-card:hover { transform: translateY(-5px) !important; box-shadow: 0 16px 40px rgba(42,35,24,0.1); }
+
+    .feature-icon-wrap {
+      width: 52px; height: 52px; border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.5rem; margin-bottom: 1.1rem;
+    }
+    .feature-icon-wrap.green { background: var(--matcha-pale); }
+    .feature-icon-wrap.amber { background: var(--amber-pale); }
+
+    .feature-title { font-size: 1.05rem; font-weight: 600; color: var(--ink); margin-bottom: 0.5rem; }
+    .feature-desc { font-size: 0.88rem; line-height: 1.7; color: var(--ink-soft); margin-bottom: 1rem; }
+
+    .feature-sdg-badges { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+    .sdg-badge {
+      font-size: 0.7rem; font-weight: 600;
+      padding: 0.25rem 0.65rem; border-radius: 20px;
+    }
+    .sdg-badge.green { background: var(--matcha-pale); color: var(--matcha); border: 1px solid rgba(90,122,82,0.25); }
+    .sdg-badge.amber { background: var(--amber-pale); color: var(--amber); border: 1px solid rgba(200,135,58,0.25); }
+
+    /* SDG Banner */
+    .sdg-banner {
+      background: linear-gradient(135deg, var(--matcha), #3d5c36);
+      border-radius: 24px; padding: 2.5rem;
+      display: flex; align-items: center; gap: 2rem;
+      margin-top: 2.5rem; color: #fff;
+      flex-wrap: wrap;
+    }
+    .sdg-banner-text h3 { font-family: 'Playfair Display', serif; font-size: 1.5rem; margin-bottom: 0.4rem; }
+    .sdg-banner-text p { font-size: 0.92rem; opacity: 0.8; line-height: 1.6; max-width: 420px; }
+    .sdg-icons { display: flex; gap: 1rem; margin-left: auto; }
+    .sdg-icon-block {
+      width: 72px; height: 72px; border-radius: 14px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      font-size: 1.5rem; gap: 0.2rem; padding: 0.4rem;
+    }
+    .sdg-icon-block span { font-size: 0.6rem; font-weight: 700; letter-spacing: 0.04em; }
+    .sdg-icon-block.sdg3 { background: rgba(76,154,42,0.35); border: 1px solid rgba(255,255,255,0.25); }
+    .sdg-icon-block.sdg12 { background: rgba(200,160,37,0.35); border: 1px solid rgba(255,255,255,0.25); }
+
+    /* ── TESTIMONIALS / TRUST ── */
+    #trust { background: var(--cream-dark); padding: 5rem 5%; }
+
+    .trust-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1.5rem; margin-top: 3rem;
+    }
+
+    .trust-card {
+      background: var(--white); border-radius: 18px; padding: 1.6rem;
+      border: 1px solid var(--cream-dark);
+      opacity: 0; transform: translateY(18px);
+      transition: opacity 0.5s, transform 0.5s;
+    }
+    .trust-card.visible { opacity: 1; transform: none; }
+    .trust-card:nth-child(2) { transition-delay: 0.12s; }
+    .trust-card:nth-child(3) { transition-delay: 0.24s; }
+
+    .trust-stars { color: var(--amber); font-size: 0.85rem; margin-bottom: 0.8rem; }
+    .trust-quote { font-size: 0.92rem; line-height: 1.7; color: var(--ink-soft); margin-bottom: 1rem; font-style: italic; }
+    .trust-author { display: flex; align-items: center; gap: 0.7rem; }
+    .trust-avatar {
+      width: 36px; height: 36px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1rem; font-weight: 600; color: #fff;
+    }
+    .trust-name { font-size: 0.85rem; font-weight: 600; color: var(--ink); }
+    .trust-role { font-size: 0.75rem; color: var(--ink-soft); }
+
+    /* ── CTA SECTION ── */
+    #cta {
+      background: var(--amber-pale);
+      padding: 6rem 5%;
+      text-align: center;
+      position: relative; overflow: hidden;
+    }
+    #cta .section-tag { justify-content: center; }
+    #cta .section-tag::before { display: none; }
+    #cta .section-h2 { max-width: 600px; margin: 0 auto 1rem; }
+    #cta .section-desc { text-align: center; margin: 0 auto 2.5rem; }
+
+    .cta-form {
+      display: flex; gap: 0.8rem; max-width: 420px; margin: 0 auto;
+      flex-wrap: wrap; justify-content: center;
+    }
+    .cta-input {
+      flex: 1; min-width: 220px;
+      padding: 0.85rem 1.3rem; border-radius: 50px;
+      border: 1.5px solid rgba(42,35,24,0.18); background: var(--white);
+      font-size: 0.95rem; font-family: 'DM Sans', sans-serif;
+      outline: none; color: var(--ink);
+      transition: border-color 0.2s;
+    }
+    .cta-input:focus { border-color: var(--matcha); }
+
+    /* ── FOOTER ── */
+    footer {
+      background: var(--ink);
+      color: rgba(250,246,239,0.7);
+      padding: 4rem 5% 2rem;
+    }
+
+    .footer-grid {
+      display: grid; grid-template-columns: 2fr 1fr 1fr 1fr;
+      gap: 3rem; padding-bottom: 3rem;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .footer-brand .nav-logo { margin-bottom: 1rem; display: inline-flex; }
+    .footer-tagline { font-size: 0.88rem; line-height: 1.7; max-width: 260px; }
+
+    .footer-col h4 { font-size: 0.85rem; font-weight: 600; color: var(--cream); margin-bottom: 1.1rem; letter-spacing: 0.05em; text-transform: uppercase; }
+    .footer-col ul { list-style: none; }
+    .footer-col ul li { margin-bottom: 0.6rem; }
+    .footer-col ul li a { font-size: 0.88rem; color: rgba(250,246,239,0.6); text-decoration: none; transition: color 0.2s; }
+    .footer-col ul li a:hover { color: var(--matcha-light); }
+
+    .footer-bottom {
+      display: flex; justify-content: space-between; align-items: center;
+      padding-top: 2rem; font-size: 0.82rem; flex-wrap: wrap; gap: 1rem;
+    }
+    .footer-sdg-line { display: flex; gap: 0.6rem; align-items: center; }
+    .sdg-pill {
+      padding: 0.2rem 0.6rem; border-radius: 20px; font-size: 0.72rem; font-weight: 600;
+    }
+    .sdg-pill.green { background: rgba(90,122,82,0.25); color: var(--matcha-light); }
+    .sdg-pill.amber { background: rgba(200,135,58,0.25); color: var(--amber-light); }
+
+    /* ── SCROLL ANIMATION ── */
+    .reveal {
+      opacity: 0; transform: translateY(24px);
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+    .reveal.visible { opacity: 1; transform: none; }
+
+    /* ── MOBILE ── */
+    @media (max-width: 900px) {
+      #hero { grid-template-columns: 1fr; padding-top: 7rem; text-align: center; }
+      .hero-sub { margin: 0 auto 2rem; }
+      .hero-actions { justify-content: center; }
+      .hero-stats { justify-content: center; }
+      .hero-visual { display: none; }
+      .problem-grid { grid-template-columns: 1fr; }
+      .steps-container { grid-template-columns: 1fr; }
+      .steps-container::before { display: none; }
+      .footer-grid { grid-template-columns: 1fr 1fr; }
+      .sdg-icons { margin-left: 0; }
+    }
+
+    @media (max-width: 600px) {
+      nav .nav-links { display: none; }
+      .hamburger { display: flex; }
+      .footer-grid { grid-template-columns: 1fr; }
+      .footer-bottom { flex-direction: column; text-align: center; }
+      .hero-h1 { font-size: 2.2rem; }
+    }
+
+    /* Mobile nav open */
+    .nav-mobile-open .nav-links {
+      display: flex; flex-direction: column; position: fixed;
+      top: 70px; left: 0; right: 0; background: var(--cream);
+      padding: 1.5rem 5%; box-shadow: 0 8px 24px rgba(42,35,24,0.1);
+      z-index: 99;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- NAV -->
+  <nav id="navbar">
+    <a href="#" class="nav-logo">
+      <svg viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="14" cy="14" r="13" fill="#d4e6ce" stroke="#5a7a52" stroke-width="1.5"/>
+        <path d="M8 17 Q14 9 20 17" stroke="#5a7a52" stroke-width="2" stroke-linecap="round" fill="none"/>
+        <circle cx="14" cy="17" r="2.5" fill="#c8873a"/>
+        <path d="M14 10 C14 10 16 8 18 10" stroke="#5a7a52" stroke-width="1.5" stroke-linecap="round" fill="none"/>
+      </svg>
+      Mood<span>Menu</span>
+    </a>
+    <ul class="nav-links" id="navLinks">
+      <li><a href="#problem">Problem</a></li>
+      <li><a href="#how-it-works">How It Works</a></li>
+      <li><a href="#features">SDG Impact</a></li>
+      <li><a href="#cta" class="nav-cta">Try Beta</a></li>
+    </ul>
+    <div class="hamburger" id="hamburger" onclick="toggleNav()">
+      <span></span><span></span><span></span>
+    </div>
+  </nav>
+
+  <!-- HERO -->
+  <section id="hero">
+    <div class="hero-bg"></div>
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="blob blob-3"></div>
+
+    <div class="hero-text">
+      <div class="hero-badge"><div class="dot"></div> AI-Powered · SDG-Aligned · Student Built</div>
+      <h1 class="hero-h1">
+        Eat for <em>how</em><br>you <span class="highlight">actually feel</span>
+      </h1>
+      <p class="hero-sub">
+        MoodMenu reads your emotional state and suggests nourishing, low-carbon meals that support your mental health — powered by AI, grounded in nutrition science.
+      </p>
+      <div class="hero-actions">
+        <a href="#cta" class="btn-primary">
+          Scan Your Mood Now
+          <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M3.75 9h10.5M9.75 4.5 14.25 9l-4.5 4.5" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </a>
+        <a href="#how-it-works" class="btn-secondary">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="7" stroke="currentColor" stroke-width="1.5"/><path d="M6.5 5.5 10 8l-3.5 2.5" fill="currentColor"/></svg>
+          See How It Works
+        </a>
+      </div>
+      <div class="hero-stats">
+        <div class="stat-item">
+          <div class="stat-num">200+</div>
+          <div class="stat-label">Mood–Food Pairings</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-num">40%</div>
+          <div class="stat-label">Lower Carbon Meals</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-num">SDG</div>
+          <div class="stat-label">3 & 12 Aligned</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="hero-visual">
+      <div style="position:relative;">
+        <div class="phone-mockup">
+          <div class="phone-notch"></div>
+          <div class="phone-screen">
+            <div class="phone-header">
+              <div class="phone-title">MoodMenu</div>
+              <div class="mood-indicator">😌 Calm</div>
+            </div>
+            <div class="mood-selector">
+              <div class="mood-label">HOW ARE YOU FEELING?</div>
+              <div class="mood-emojis">
+                <div class="mood-emoji">😊</div>
+                <div class="mood-emoji">😔</div>
+                <div class="mood-emoji active">😌</div>
+                <div class="mood-emoji">😤</div>
+                <div class="mood-emoji">😴</div>
+              </div>
+            </div>
+            <div class="mood-label">TODAY'S RECOMMENDATIONS</div>
+            <div class="rec-card">
+              <div class="rec-icon">🥗</div>
+              <div class="rec-info">
+                <div class="rec-name">Miso & Edamame Bowl</div>
+                <div class="rec-tags">🌿 Low carbon · 🧠 Mood-boost</div>
+              </div>
+              <div class="rec-score">98</div>
+            </div>
+            <div class="rec-card">
+              <div class="rec-icon">🍵</div>
+              <div class="rec-info">
+                <div class="rec-name">Matcha Oat Porridge</div>
+                <div class="rec-tags">💚 Plant-based · 😴 Calming</div>
+              </div>
+              <div class="rec-score">95</div>
+            </div>
+            <div class="sdg-strip">
+              <div class="sdg-tag sdg-3">✅ SDG 3</div>
+              <div class="sdg-tag sdg-12">♻️ SDG 12</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="float-card float-card-1">
+          🧠 <strong style="font-size:0.78rem;color:#2a2318;">Serotonin boost</strong>
+        </div>
+        <div class="float-card float-card-2">
+          🌍 <strong style="font-size:0.78rem;color:#2a2318;">−42% carbon</strong>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PROBLEM -->
+  <section id="problem">
+    <div class="problem-bg-text">Why?</div>
+    <div class="section-tag">Problem Statement</div>
+    <h2 class="section-h2">Two silent <em>epidemics</em> at the dinner table</h2>
+    <p class="section-desc">Decision fatigue meets emotional eating — and our planet pays the price. We're solving both with technology, nutrition science, and purpose.</p>
+
+    <div class="problem-grid">
+      <div class="problem-card reveal">
+        <div class="problem-icon">🧠</div>
+        <div class="problem-stat">226</div>
+        <div class="problem-title">Food Decisions Per Day</div>
+        <div class="problem-text">The average person makes over 200 food-related decisions daily, yet most are driven by impulse and emotion — not nourishment. Decision fatigue sets in, leading to poor choices, guilt, and wasted food.</div>
+      </div>
+      <div class="problem-card reveal" style="transition-delay:0.15s">
+        <div class="problem-icon">🌍</div>
+        <div class="problem-stat">30%</div>
+        <div class="problem-title">of Greenhouse Gases from Food</div>
+        <div class="problem-text">Global food systems account for nearly a third of all greenhouse gas emissions. Emotional impulse buying and poor meal planning contribute to the 1.3 billion tonnes of food wasted annually.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS -->
+  <section id="how-it-works">
+    <div style="text-align:center; max-width:560px; margin: 0 auto 1rem;">
+      <div class="section-tag" style="justify-content:center;">How It Works</div>
+      <h2 class="section-h2">Three steps from <em>feeling</em> to feeding</h2>
+      <p class="section-desc" style="margin:0 auto;">Our AI connects your emotional state to the nutrients your body and mind actually need — all in under 30 seconds.</p>
+    </div>
+
+    <div class="steps-container" id="stepsContainer">
+      <div class="step">
+        <div class="step-circle">
+          😊
+          <div class="step-num">1</div>
+        </div>
+        <h3 class="step-title">Input Emotion</h3>
+        <p class="step-desc">Select or describe how you're feeling — happy, anxious, tired, stressed. Our NLP engine reads emotional context from emoji, text, or voice input.</p>
+      </div>
+      <div class="step">
+        <div class="step-circle">
+          🤖
+          <div class="step-num">2</div>
+        </div>
+        <h3 class="step-title">Get Smart Recommendation</h3>
+        <p class="step-desc">Our AI cross-references your mood with 200+ clinically-informed food pairings, factoring in your dietary preferences and local seasonal availability.</p>
+      </div>
+      <div class="step">
+        <div class="step-circle">
+          📊
+          <div class="step-num">3</div>
+        </div>
+        <h3 class="step-title">View Nutrition Explanation</h3>
+        <p class="step-desc">Understand why each food helps. See mood-nutrient connections, carbon footprint scores, and UN SDG alignment — making every bite purposeful.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- FEATURES / SDG -->
+  <section id="features">
+    <div class="features-header reveal">
+      <div class="section-tag">SDG Impact & Features</div>
+      <h2 class="section-h2">Designed for <em>people</em> and planet</h2>
+      <p class="section-desc">Every feature in MoodMenu is intentionally mapped to the United Nations Sustainable Development Goals.</p>
+    </div>
+
+    <div class="features-grid">
+      <div class="feature-card">
+        <div class="feature-icon-wrap green">🧬</div>
+        <div class="feature-title">Mood–Nutrient Mapping</div>
+        <div class="feature-desc">Science-backed pairing of emotional states with specific macro and micronutrients. Anxious? Try magnesium-rich foods. Fatigued? Iron and complex carbs are your friends.</div>
+        <div class="feature-sdg-badges">
+          <span class="sdg-badge green">🌱 SDG 3 – Good Health</span>
+        </div>
+      </div>
+
+      <div class="feature-card">
+        <div class="feature-icon-wrap amber">🌍</div>
+        <div class="feature-title">Low-Carbon Food Scoring</div>
+        <div class="feature-desc">Every recommendation comes with a carbon footprint score. We prioritise plant-based, locally-sourced, and seasonal options to minimise environmental impact.</div>
+        <div class="feature-sdg-badges">
+          <span class="sdg-badge amber">♻️ SDG 12 – Responsible Consumption</span>
+        </div>
+      </div>
+
+      <div class="feature-card">
+        <div class="feature-icon-wrap green">🗓️</div>
+        <div class="feature-title">Waste-Reduction Planning</div>
+        <div class="feature-desc">Weekly meal plans built around what you already have, reducing household food waste by up to 35% while keeping your nutritional needs front and centre.</div>
+        <div class="feature-sdg-badges">
+          <span class="sdg-badge green">🌱 SDG 3</span>
+          <span class="sdg-badge amber">♻️ SDG 12</span>
+        </div>
+      </div>
+
+      <div class="feature-card">
+        <div class="feature-icon-wrap amber">📈</div>
+        <div class="feature-title">Wellbeing Progress Tracker</div>
+        <div class="feature-desc">Track mood trends over time and see how dietary patterns affect your emotional wellbeing. Personalised monthly reports help you build lasting healthy habits.</div>
+        <div class="feature-sdg-badges">
+          <span class="sdg-badge green">🌱 SDG 3 – Good Health</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="sdg-banner reveal">
+      <div class="sdg-banner-text">
+        <h3>Committed to the Global Goals</h3>
+        <p>MoodMenu was built by students who believe technology should serve humanity. Our core architecture is designed around SDG 3 (Good Health & Well-being) and SDG 12 (Responsible Consumption & Production) from the ground up — not as an afterthought.</p>
+      </div>
+      <div class="sdg-icons">
+        <div class="sdg-icon-block sdg3">
+          <span style="font-size:1.8rem;">❤️</span>
+          <span>SDG 3</span>
+        </div>
+        <div class="sdg-icon-block sdg12">
+          <span style="font-size:1.8rem;">♻️</span>
+          <span>SDG 12</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TESTIMONIALS -->
+  <section id="trust">
+    <div style="text-align:center; max-width:480px; margin:0 auto 1rem;" class="reveal">
+      <div class="section-tag" style="justify-content:center;">Early Feedback</div>
+      <h2 class="section-h2">What our <em>beta users</em> say</h2>
+    </div>
+    <div class="trust-grid">
+      <div class="trust-card">
+        <div class="trust-stars">★★★★★</div>
+        <div class="trust-quote">"I used to stress-eat pizza every exam week. MoodMenu suggested lentil soup and dark chocolate — I felt genuinely better and didn't spiral."</div>
+        <div class="trust-author">
+          <div class="trust-avatar" style="background:var(--matcha)">A</div>
+          <div><div class="trust-name">Aisha K.</div><div class="trust-role">3rd Year Psychology, UCL</div></div>
+        </div>
+      </div>
+      <div class="trust-card">
+        <div class="trust-stars">★★★★★</div>
+        <div class="trust-quote">"The carbon score on each meal made me rethink what sustainable eating actually looks like day-to-day. Simple, actionable, and tied to my mood."</div>
+        <div class="trust-author">
+          <div class="trust-avatar" style="background:var(--amber)">J</div>
+          <div><div class="trust-name">James O.</div><div class="trust-role">MSc Environmental Science, Edinburgh</div></div>
+        </div>
+      </div>
+      <div class="trust-card">
+        <div class="trust-stars">★★★★☆</div>
+        <div class="trust-quote">"Finally, an app that connects how I feel to what I eat in a way that isn't just calorie counting. The science explanations make it feel trustworthy."</div>
+        <div class="trust-author">
+          <div class="trust-avatar" style="background:#7a6e9e">S</div>
+          <div><div class="trust-name">Sofia R.</div><div class="trust-role">BSc Nutrition, King's College London</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section id="cta">
+    <div class="section-tag" style="justify-content:center; color:var(--amber);">
+      Early Access
+    </div>
+    <h2 class="section-h2 reveal">
+      Your next meal should match your <em>mood</em>
+    </h2>
+    <p class="section-desc reveal" style="text-align:center; margin:0 auto 2rem;">
+      Join 500+ beta users eating with intention. Be the first to access MoodMenu when we launch — no spam, just good food for good moods.
+    </p>
+    <div class="cta-form reveal">
+      <input class="cta-input" type="email" placeholder="your@email.com" />
+      <a href="#" class="btn-primary" onclick="handleSignup(event)">
+        Get Early Access
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M8.5 4 13 8l-4.5 4" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+    </div>
+    <p style="text-align:center;font-size:0.8rem;color:var(--ink-soft);margin-top:1.2rem;">🔒 Your data is never sold. Unsubscribe anytime.</p>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <a href="#" class="nav-logo" style="color:var(--matcha-light);">
+          <svg viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg" style="width:24px;height:24px;">
+            <circle cx="14" cy="14" r="13" fill="rgba(90,122,82,0.2)" stroke="#8aab80" stroke-width="1.5"/>
+            <path d="M8 17 Q14 9 20 17" stroke="#8aab80" stroke-width="2" stroke-linecap="round" fill="none"/>
+            <circle cx="14" cy="17" r="2.5" fill="#e8b87a"/>
+          </svg>
+          Mood<span style="color:var(--amber-light)">Menu</span>
+        </a>
+        <p class="footer-tagline">AI-powered emotional food recommendations that are good for your mind, your body, and the planet.</p>
+        <div style="margin-top:1.2rem; display:flex; gap:0.6rem;">
+          <span class="sdg-pill green">SDG 3</span>
+          <span class="sdg-pill amber">SDG 12</span>
+        </div>
+      </div>
+
+      <div class="footer-col">
+        <h4>Product</h4>
+        <ul>
+          <li><a href="#">How It Works</a></li>
+          <li><a href="#">Mood Library</a></li>
+          <li><a href="#">Recipe Engine</a></li>
+          <li><a href="#">Nutrition Science</a></li>
+          <li><a href="#">Carbon Tracker</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h4>Impact</h4>
+        <ul>
+          <li><a href="#">SDG 3 Alignment</a></li>
+          <li><a href="#">SDG 12 Alignment</a></li>
+          <li><a href="#">Impact Report</a></li>
+          <li><a href="#">Partner With Us</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h4>Team</h4>
+        <ul>
+          <li><a href="#">About Us</a></li>
+          <li><a href="#">Student Lab</a></li>
+          <li><a href="#">Blog</a></li>
+          <li><a href="#">Contact</a></li>
+          <li><a href="#">Privacy Policy</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <span>© 2025 MoodMenu. Student startup project. All rights reserved.</span>
+      <div class="footer-sdg-line">
+        <span>Aligned with</span>
+        <span class="sdg-pill green">UN SDG 3</span>
+        <span class="sdg-pill amber">UN SDG 12</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // Nav scroll effect
+    const navbar = document.getElementById('navbar');
+    window.addEventListener('scroll', () => {
+      navbar.classList.toggle('scrolled', window.scrollY > 40);
+    });
+
+    // Mobile nav toggle
+    function toggleNav() {
+      document.getElementById('navbar').classList.toggle('nav-mobile-open');
+    }
+    document.querySelectorAll('.nav-links a').forEach(a => {
+      a.addEventListener('click', () => {
+        document.getElementById('navbar').classList.remove('nav-mobile-open');
+      });
+    });
+
+    // Intersection Observer for scroll animations
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.15 });
+
+    document.querySelectorAll('.reveal, .step, .feature-card, .trust-card').forEach(el => {
+      observer.observe(el);
+    });
+
+    // Phone mood emoji interaction
+    document.querySelectorAll('.mood-emoji').forEach(emoji => {
+      emoji.addEventListener('click', () => {
+        document.querySelectorAll('.mood-emoji').forEach(e => e.classList.remove('active'));
+        emoji.classList.add('active');
+        const e = emoji.textContent.trim();
+        const map = { '😊': 'Happy', '😔': 'Sad', '😌': 'Calm', '😤': 'Stressed', '😴': 'Tired' };
+        document.querySelector('.mood-indicator').textContent = e + ' ' + (map[e] || '');
+      });
+    });
+
+    // CTA signup
+    function handleSignup(e) {
+      e.preventDefault();
+      const input = document.querySelector('.cta-input');
+      if (input.value && input.value.includes('@')) {
+        input.value = '';
+        input.placeholder = '🎉 You\'re on the list!';
+        input.style.borderColor = 'var(--matcha)';
+      } else {
+        input.style.borderColor = 'var(--amber)';
+        input.placeholder = 'Please enter a valid email';
+      }
+    }
+  </script>
+</body>
+</html>
